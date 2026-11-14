@@ -44,3 +44,49 @@ void AFortPlaylistAthena::SetDownedButNotOutEnabled(bool bEnabled)
 {
     Object.SetBoolProperty("bNoDBNO", !bEnabled);
 }
+
+FObjectHandle AFortPlaylistAthena::LoadSoftObject(std::string_view PropertyName) const
+{
+    constexpr int32 SoftObjectPtr_AssetPathName = 0x10;
+
+    const FRemoteAddress SoftObjectAddress = Object.GetPropertyAddress(PropertyName);
+    if (SoftObjectAddress == InvalidRemoteAddress)
+    {
+        return FObjectHandle();
+    }
+
+    const FUnrealRuntime& Runtime = Object.GetRuntime();
+    const std::string AssetPath = Runtime.GetNameString(Runtime.GetMemory().Read<FName>(SoftObjectAddress + SoftObjectPtr_AssetPathName));
+
+    if (AssetPath.empty() || AssetPath == "None")
+    {
+        return FObjectHandle();
+    }
+
+    const FObjectHandle Loaded = Runtime.FindOrLoadObject(AssetPath);
+    if (!Loaded)
+    {
+        UE_LOG_WARNING("Athena", "Playlist " + std::string(PropertyName) + " " + AssetPath + " could not be loaded");
+        return FObjectHandle();
+    }
+
+    Runtime.AddToRoot(Loaded);
+    return Loaded;
+}
+
+int32 AFortPlaylistAthena::LoadLootTables() const
+{
+    int32 Loaded = 0;
+
+    for (const std::string_view PropertyName : { "LootTierData", "LootPackages" })
+    {
+        const FObjectHandle Table = LoadSoftObject(PropertyName);
+        if (Table)
+        {
+            UE_LOG_DISPLAY("Athena", "Loaded playlist " + std::string(PropertyName) + " " + Table.GetName());
+            ++Loaded;
+        }
+    }
+
+    return Loaded;
+}

@@ -1,5 +1,6 @@
 #include "FortniteGame/Public/Items/FortInventory.h"
 #include "FortniteGame/Public/Versioning/FortBuildProfile.h"
+#include "Runtime/Engine/Classes/Engine/NetSerialization.h"
 
 #include <algorithm>
 #include <vector>
@@ -64,16 +65,6 @@ namespace
         static constexpr int32 ItemSource = 0x40;
         static constexpr int32 StateValues = 0x90;
         static constexpr int32 AlterationInstances = 0xB0;
-    };
-
-    struct FFastArrayLayout
-    {
-        static constexpr int32 ItemReplicationID = 0x00;
-        static constexpr int32 ItemReplicationKey = 0x04;
-        static constexpr int32 IDCounter = 0x50;
-        static constexpr int32 ArrayReplicationKey = 0x54;
-        static constexpr int32 CachedNumItems = 0xA8;
-        static constexpr int32 CachedNumItemsToConsiderForWriting = 0xAC;
     };
 
     int32 AppendToRemoteArray(const FUnrealRuntime& Runtime, FRemoteAddress ArrayAddress, const void* Element, int32 ElementSize)
@@ -431,24 +422,7 @@ FObjectHandle FFortInventory::FindItemInstance(const FGuid& ItemGuid) const
 
 void FFortInventory::MarkItemDirty(FRemoteAddress InventoryAddress, FRemoteAddress EntryAddress) const
 {
-    if (InventoryAddress == InvalidRemoteAddress || EntryAddress == InvalidRemoteAddress)
-    {
-        return;
-    }
-
-    const FRemoteMemory& Memory = Controller.GetRuntime().GetMemory();
-
-    if (Memory.Read<int32>(EntryAddress + FFastArrayLayout::ItemReplicationID) == InvalidIndex)
-    {
-        const int32 NewId = Memory.Read<int32>(InventoryAddress + FFastArrayLayout::IDCounter) + 1;
-        Memory.Write<int32>(InventoryAddress + FFastArrayLayout::IDCounter, NewId);
-        Memory.Write<int32>(EntryAddress + FFastArrayLayout::ItemReplicationID, NewId);
-    }
-
-    Memory.Write<int32>(EntryAddress + FFastArrayLayout::ItemReplicationKey, Memory.Read<int32>(EntryAddress + FFastArrayLayout::ItemReplicationKey) + 1);
-    Memory.Write<int32>(InventoryAddress + FFastArrayLayout::ArrayReplicationKey, Memory.Read<int32>(InventoryAddress + FFastArrayLayout::ArrayReplicationKey) + 1);
-    Memory.Write<int32>(InventoryAddress + FFastArrayLayout::CachedNumItems, InvalidIndex);
-    Memory.Write<int32>(InventoryAddress + FFastArrayLayout::CachedNumItemsToConsiderForWriting, InvalidIndex);
+    FFastArraySerializer::MarkItemDirty(Controller.GetRuntime().GetMemory(), InventoryAddress, EntryAddress);
 }
 
 void FFortInventory::OnItemGiven(const FFortItemEntryView& Entry, int32 Count) const

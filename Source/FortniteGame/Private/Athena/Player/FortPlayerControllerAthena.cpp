@@ -245,8 +245,9 @@ void AFortPlayerControllerAthena::GiveAthenaAbilities() const
         if (GrantedCount > 0)
         {
             UE_LOG_DISPLAY("Athena", "Gave " + std::to_string(GrantedCount) + " abilities from " + AbilitySet.GetName() + " to " + GetName());
-            return;
         }
+
+        return;
     }
 
     UE_LOG_WARNING("Athena", "No ability set could be given to " + GetName());

@@ -1,5 +1,6 @@
 #include "Runtime/CoreUObject/Public/UObject/UnrealRuntime.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <unordered_set>
@@ -19,6 +20,13 @@ namespace
         }
 
         return Hash;
+    }
+
+    constexpr int32 NameResolveAttempts = 2;
+
+    bool IsPlausibleName(const std::string& Value)
+    {
+        return !Value.empty() && std::all_of(Value.begin(), Value.end(), [](char Character) { return Character >= 0x20 && Character <= 0x7E; });
     }
 
     uint64 MakeNameKey(FName Name)
@@ -192,37 +200,59 @@ int32 FUnrealRuntime::GetObjectCount() const
     return GetMemory().Read<int32>(Globals.ObjectArray + CountOffset);
 }
 
-FObjectHandle FUnrealRuntime::GetObjectByIndex(int32 Index) const
+FRemoteAddress FUnrealRuntime::GetObjectItemAddress(int32 Index) const
 {
     if (Index < 0 || Index >= GetObjectCount())
     {
-        return FObjectHandle();
+        return InvalidRemoteAddress;
     }
 
     const FRemoteAddress ItemArray = GetObjectItemArray();
-    if (ItemArray == 0 || ItemArray == InvalidRemoteAddress)
+    if (ItemArray == InvalidRemoteAddress)
+    {
+        return InvalidRemoteAddress;
+    }
+
+    if (!bChunkedObjectArray)
+    {
+        return ItemArray + static_cast<uint64>(Index) * FUnrealLayout::FUObjectItem_Stride;
+    }
+
+    const FRemoteAddress Chunk = GetMemory().ReadCachedPointer(ItemArray + static_cast<uint64>(Index / ObjectsPerChunk) * sizeof(FRemoteAddress));
+    if (Chunk == InvalidRemoteAddress)
+    {
+        return InvalidRemoteAddress;
+    }
+
+    return Chunk + static_cast<uint64>(Index % ObjectsPerChunk) * FUnrealLayout::FUObjectItem_Stride;
+}
+
+FObjectHandle FUnrealRuntime::GetObjectByIndex(int32 Index) const
+{
+    const FRemoteAddress ItemAddress = GetObjectItemAddress(Index);
+    if (ItemAddress == InvalidRemoteAddress)
     {
         return FObjectHandle();
     }
 
-    FRemoteAddress ItemAddress = InvalidRemoteAddress;
-
-    if (bChunkedObjectArray)
-    {
-        const FRemoteAddress Chunk = GetMemory().ReadCachedPointer(ItemArray + static_cast<uint64>(Index / ObjectsPerChunk) * sizeof(FRemoteAddress));
-        if (Chunk == 0 || Chunk == InvalidRemoteAddress)
-        {
-            return FObjectHandle();
-        }
-
-        ItemAddress = Chunk + static_cast<uint64>(Index % ObjectsPerChunk) * FUnrealLayout::FUObjectItem_Stride;
-    }
-    else
-    {
-        ItemAddress = ItemArray + static_cast<uint64>(Index) * FUnrealLayout::FUObjectItem_Stride;
-    }
-
     return MakeHandle(GetMemory().ReadCachedPointer(ItemAddress + FUnrealLayout::FUObjectItem_Object));
+}
+
+bool FUnrealRuntime::AddToRoot(const FObjectHandle& Object) const
+{
+    if (!Object)
+    {
+        return false;
+    }
+
+    const FRemoteAddress ItemAddress = GetObjectItemAddress(GetMemory().Read<int32>(Object.GetAddress() + FUnrealLayout::UObject_InternalIndex));
+    if (ItemAddress == InvalidRemoteAddress || GetMemory().ReadPointer(ItemAddress + FUnrealLayout::FUObjectItem_Object) != Object.GetAddress())
+    {
+        return false;
+    }
+
+    const int32 Flags = GetMemory().Read<int32>(ItemAddress + FUnrealLayout::FUObjectItem_Flags);
+    return GetMemory().Write<int32>(ItemAddress + FUnrealLayout::FUObjectItem_Flags, Flags | FUnrealLayout::InternalObjectFlag_RootSet);
 }
 
 FObjectHandle FUnrealRuntime::MakeHandle(FRemoteAddress Address) const
@@ -356,6 +386,23 @@ std::string FUnrealRuntime::GetNameString(FName Name) const
         return Cached->second;
     }
 
+    for (int32 Attempt = 0; Attempt < NameResolveAttempts; ++Attempt)
+    {
+        const std::string Result = ResolveNameString(Name);
+        if (IsPlausibleName(Result))
+        {
+            NameStringCache[Key] = Result;
+            return Result;
+        }
+
+        UE_LOG_WARNING("Runtime", "Name " + std::to_string(Name.ComparisonIndex) + "_" + std::to_string(Name.Number) + " resolved to an unreadable string");
+    }
+
+    return std::string();
+}
+
+std::string FUnrealRuntime::ResolveNameString(FName Name) const
+{
     const FRemoteAddress NameStorage = AcquireScratch(sizeof(FName));
     const FRemoteAddress StringStorage = AcquireScratch(FUnrealLayout::FScriptArray_Size);
 
@@ -379,7 +426,6 @@ std::string FUnrealRuntime::GetNameString(FName Name) const
         Bridge->CallFunction(Globals.MemoryRealloc, { Buffer, 0, 0 });
     }
 
-    NameStringCache[Key] = Result;
     return Result;
 }
 

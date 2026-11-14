@@ -1,4 +1,6 @@
 #include "Programs/FortExternalServer/Public/GameServerHost.h"
+#include "FortniteGame/Public/Abilities/FortAbilitySystemComponent.h"
+#include "FortniteGame/Public/Athena/Player/FortPlayerControllerAthena.h"
 #include "FortniteGame/Public/Versioning/FortBuildProfile.h"
 #include "Runtime/Core/Public/Misc/Paths.h"
 
@@ -522,6 +524,31 @@ void FGameServerHost::RunUntilStopped()
     FServerLog::Shutdown();
 }
 
+void FGameServerHost::DescribePlayers() const
+{
+    const UNetDriver NetDriver = EngineRuntime.GetWorld().GetNetDriver();
+    const int32 Count = NetDriver ? NetDriver.GetClientConnectionCount() : 0;
+
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const AFortPlayerControllerAthena Controller(NetDriver.GetClientConnection(Index).GetPlayerController());
+        const AFortPlayerPawnAthena Pawn = Controller ? Controller.GetPawn() : AFortPlayerPawnAthena();
+
+        if (!Pawn)
+        {
+            UE_LOG_DISPLAY("Console", Controller.GetName() + " has no pawn");
+            continue;
+        }
+
+        const FObjectHandle Movement = Pawn.GetCharacterMovement();
+        const float Speed = Movement ? Movement.GetProperty<FVector>("Velocity").Size() : 0.0f;
+        const float MaxWalkSpeed = Movement ? Movement.GetProperty<float>("MaxWalkSpeed") : 0.0f;
+
+        UE_LOG_DISPLAY("Console", Controller.GetName() + " speed " + std::to_string(static_cast<int32>(Speed)) + "/" + std::to_string(static_cast<int32>(MaxWalkSpeed)) + ", " +
+            UFortAbilitySystemComponent(Pawn.GetAbilitySystemComponent()).DescribeActiveAbilities());
+    }
+}
+
 void FGameServerHost::Stop()
 {
     bStopRequested = true;
@@ -597,12 +624,17 @@ void FGameServerHost::ProcessConsoleInput()
     {
     case 'h':
     case 'H':
-        UE_LOG_DISPLAY("Console", "S status, D dump objects, Q quit");
+        UE_LOG_DISPLAY("Console", "S status, P players, D dump objects, Q quit");
         break;
 
     case 's':
     case 'S':
         UE_LOG_DISPLAY("Console", DescribeStage() + ", connections " + std::to_string(EngineRuntime.GetWorld().GetNetDriver().GetClientConnectionCount()));
+        break;
+
+    case 'p':
+    case 'P':
+        DescribePlayers();
         break;
 
     case 'd':

@@ -102,10 +102,16 @@ public:
 
     bool DumpObjectsToFile(const std::wstring& FilePath) const;
 
+    bool AddToRoot(const FObjectHandle& Object) const;
+
 private:
     bool ValidateGlobals() const;
 
     FRemoteAddress GetObjectItemArray() const;
+
+    FRemoteAddress GetObjectItemAddress(int32 Index) const;
+
+    std::string ResolveNameString(FName Name) const;
 
     FGameThreadBridge* Bridge = nullptr;
     const FModuleImage* Image = nullptr;

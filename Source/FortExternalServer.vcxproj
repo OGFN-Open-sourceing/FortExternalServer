@@ -67,6 +67,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\Source\FortniteGame\Public\Abilities\FortAbilitySet.h" />
+    <ClInclude Include="..\Source\FortniteGame\Public\Abilities\FortAbilitySystemComponent.h" />
     <ClInclude Include="..\Source\FortniteGame\Public\Athena\AthenaMatchSettings.h" />
     <ClInclude Include="..\Source\FortniteGame\Public\Athena\FortGameModeAthena.h" />
     <ClInclude Include="..\Source\FortniteGame\Public\Athena\FortGameStateAthena.h" />
@@ -105,6 +106,7 @@
     <ClInclude Include="..\Source\Runtime\Core\Public\Misc\Paths.h" />
     <ClInclude Include="..\Source\Runtime\Engine\Classes\Engine\NetConnection.h" />
     <ClInclude Include="..\Source\Runtime\Engine\Classes\Engine\NetDriver.h" />
+    <ClInclude Include="..\Source\Runtime\Engine\Classes\Engine\NetSerialization.h" />
     <ClInclude Include="..\Source\Runtime\Engine\Classes\Engine\World.h" />
     <ClInclude Include="..\Source\Runtime\Engine\Classes\GameFramework\Actor.h" />
     <ClInclude Include="..\Source\Runtime\Engine\Classes\Kismet\GameplayStatics.h" />
@@ -121,6 +123,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\Source\FortniteGame\Private\Abilities\FortAbilitySet.cpp" />
+    <ClCompile Include="..\Source\FortniteGame\Private\Abilities\FortAbilitySystemComponent.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\Athena\FortGameModeAthena.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\Athena\FortGameStateAthena.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\Athena\FortPoiVolume.cpp" />

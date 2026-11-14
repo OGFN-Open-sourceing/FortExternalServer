@@ -47,6 +47,7 @@ namespace FUnrealLayout
     inline constexpr int32 FUObjectItem_ClusterIndex = 0x0C;
     inline constexpr int32 FUObjectItem_SerialNumber = 0x10;
     inline constexpr int32 FUObjectItem_Stride = 0x18;
+    inline constexpr int32 InternalObjectFlag_RootSet = 1 << 30;
 
     inline constexpr int32 TUObjectArray_Objects = 0x00;
     inline constexpr int32 TUObjectArray_MaxElements = 0x08;

@@ -1,4 +1,5 @@
 #include "FortniteGame/Public/FortniteGameModule.h"
+#include "FortniteGame/Public/Abilities/FortAbilitySystemComponent.h"
 #include "FortniteGame/Public/Athena/FortGameModeAthena.h"
 #include "Runtime/Engine/Classes/Engine/World.h"
 #include "Runtime/RemoteProcess/Public/X64Emitter.h"
@@ -52,6 +53,8 @@ bool FFortniteGameModule::RegisterNativeOverrides()
         &AFortPlayerControllerAthena::execServerAcknowledgePossession);
     bRegistered &= NativeOverrides.Override("FortPlayerControllerAthena", "ServerExecuteInventoryItem",
         &AFortPlayerControllerAthena::execServerExecuteInventoryItem);
+    bRegistered &= NativeOverrides.Override("AbilitySystemComponent", "ServerTryActivateAbility", &UFortAbilitySystemComponent::execServerTryActivateAbility);
+    bRegistered &= NativeOverrides.Override("AbilitySystemComponent", "ServerAbilityRPCBatch", &UFortAbilitySystemComponent::execServerAbilityRPCBatch);
 
     return bRegistered;
 }

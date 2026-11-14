@@ -25,4 +25,9 @@ public:
     void SetFriendlyFireType(EFriendlyFireType Type);
 
     void SetDownedButNotOutEnabled(bool bEnabled);
+
+    int32 LoadLootTables() const;
+
+private:
+    FObjectHandle LoadSoftObject(std::string_view PropertyName) const;
 };

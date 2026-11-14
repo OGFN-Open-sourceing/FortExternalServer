@@ -95,6 +95,7 @@ bool AFortGameModeAthena::SetupPlaylist(const AFortPlaylistAthena& Playlist)
     }
 
     Object.SetProperty<int32>("CurrentPlaylistId", Playlist.GetPlaylistId());
+    Playlist.LoadLootTables();
 
     AFortGameStateAthena GameState = GetGameState();
     if (!GameState)

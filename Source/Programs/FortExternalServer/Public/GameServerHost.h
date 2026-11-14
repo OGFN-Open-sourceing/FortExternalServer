@@ -34,6 +34,8 @@ public:
 
     void CloseTrackedProcess();
 
+    void DescribePlayers() const;
+
     EHostStage GetStage() const;
 
     const FServerSettings& GetSettings() const;
