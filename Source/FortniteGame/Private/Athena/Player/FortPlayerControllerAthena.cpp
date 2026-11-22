@@ -1,9 +1,52 @@
 #include "FortniteGame/Public/Athena/Player/FortPlayerControllerAthena.h"
 #include "FortniteGame/Public/Abilities/FortAbilitySet.h"
+#include "FortniteGame/Public/Building/BuildingContainer.h"
+#include "FortniteGame/Public/FortKismetLibrary.h"
 #include "FortniteGame/Public/FortniteGameModule.h"
 #include "FortniteGame/Public/Items/FortInventory.h"
 #include "FortniteGame/Public/Versioning/FortBuildProfile.h"
+#include "FortniteGame/Public/Online/FortMcpProfileAthena.h"
 #include "Runtime/Engine/Classes/Kismet/GameplayStatics.h"
+
+namespace
+{
+    struct FSoftObjectPtrLayout
+    {
+        static constexpr int32 Size = 0x28;
+        static constexpr int32 AssetPathName = 0x10;
+    };
+
+    constexpr int32 AthenaLoadout_Character = 0x38;
+
+    FObjectHandle LoadSoftObject(const FUnrealRuntime& Runtime, FRemoteAddress SoftObjectPtr)
+    {
+        const std::string AssetPath = Runtime.GetNameString(Runtime.GetMemory().Read<FName>(SoftObjectPtr + FSoftObjectPtrLayout::AssetPathName));
+        return AssetPath.empty() || AssetPath == "None" ? FObjectHandle() : Runtime.FindOrLoadObject(AssetPath);
+    }
+
+    template<typename VisitorType>
+    void ForEachSoftObject(const FUnrealRuntime& Runtime, const FObjectHandle& Owner, std::string_view PropertyName, VisitorType&& Visitor)
+    {
+        const FScriptArrayView Array = Owner.GetArrayProperty(PropertyName);
+        for (int32 Index = 0; Array.Data != InvalidRemoteAddress && Index < Array.ArrayNum; ++Index)
+        {
+            const FObjectHandle Loaded = LoadSoftObject(Runtime, Array.Data + static_cast<uint64>(Index) * FSoftObjectPtrLayout::Size);
+            if (Loaded)
+            {
+                Visitor(Loaded);
+            }
+        }
+    }
+
+    void SetLoadoutCharacter(const FObjectHandle& Owner, const FObjectHandle& Character)
+    {
+        const FRemoteAddress Loadout = Owner ? Owner.GetPropertyAddress("CustomizationLoadout") : InvalidRemoteAddress;
+        if (Loadout != InvalidRemoteAddress)
+        {
+            Owner.GetRuntime().GetMemory().Write<FRemoteAddress>(Loadout + AthenaLoadout_Character, Character.GetAddress());
+        }
+    }
+}
 
 AFortPlayerStateAthena AFortPlayerControllerAthena::GetPlayerState() const
 {
@@ -221,6 +264,58 @@ void AFortPlayerControllerAthena::ApplyDefaultCharacterParts() const
     PlayerState.ApplyCharacterParts();
 }
 
+bool AFortPlayerControllerAthena::ApplyCosmeticLoadout(const AFortPlayerPawnAthena& Pawn) const
+{
+    const FUnrealRuntime& Runtime = Object.GetRuntime();
+
+    AFortPlayerStateAthena PlayerState = GetPlayerState();
+    if (!PlayerState)
+    {
+        return false;
+    }
+
+    const std::string AccountId = PlayerState.GetUniqueIdString();
+    const std::string CharacterId = FFortMcpProfileAthena::QueryFavoriteCharacter(FFortniteGameModule::Get().GetMatchSettings().BackendUrl, AccountId);
+    if (CharacterId.empty())
+    {
+        UE_LOG_DISPLAY("Athena", GetName() + " (" + AccountId + ") has no favorite character, using the default parts");
+        return false;
+    }
+
+    const FObjectHandle Character = Runtime.FindOrLoadObject("/Game/Athena/Items/Cosmetics/Characters/" + CharacterId + "." + CharacterId);
+    const FObjectHandle HeroDefinition = Character ? Character.GetObjectProperty("HeroDefinition") : FObjectHandle();
+    if (!HeroDefinition)
+    {
+        UE_LOG_WARNING("Athena", "Character " + CharacterId + " has no hero definition");
+        return false;
+    }
+
+    int32 PartCount = 0;
+    ForEachSoftObject(Runtime, HeroDefinition, "Specializations", [&](const FObjectHandle& Specialization)
+    {
+        ForEachSoftObject(Runtime, Specialization, "CharacterParts", [&](const FObjectHandle& Part)
+        {
+            PlayerState.SetCharacterPart(static_cast<EFortCustomPartType>(Part.GetProperty<uint8>("CharacterPartType", 0)), Part);
+            ++PartCount;
+        });
+    });
+
+    if (PartCount == 0)
+    {
+        UE_LOG_WARNING("Athena", "Character " + CharacterId + " has no character parts");
+        return false;
+    }
+
+    SetLoadoutCharacter(Object, Character);
+    SetLoadoutCharacter(Pawn.GetObject(), Character);
+    Pawn.GetObject().InvokeFunction("OnRep_CustomizationLoadout");
+    PlayerState.SetHeroType(HeroDefinition);
+    PlayerState.ApplyCharacterParts();
+
+    UE_LOG_DISPLAY("Athena", GetName() + " wears " + CharacterId + " (" + std::to_string(PartCount) + " parts)");
+    return true;
+}
+
 void AFortPlayerControllerAthena::GiveAthenaAbilities() const
 {
     const FEngineRuntime& EngineRuntime = FFortniteGameModule::Get().GetEngineRuntime();
@@ -284,7 +379,12 @@ void AFortPlayerControllerAthena::SetupAthenaPawn(const AFortPlayerPawnAthena& P
 
     EnsureWorldInventory();
     EnsureQuickBars();
-    ApplyDefaultCharacterParts();
+
+    if (!ApplyCosmeticLoadout(Pawn))
+    {
+        ApplyDefaultCharacterParts();
+    }
+
     GiveAthenaAbilities();
     GiveStartingInventory();
 }
@@ -325,5 +425,77 @@ ENativeOverrideResult AFortPlayerControllerAthena::execServerExecuteInventoryIte
         Pawn.EquipWeaponDefinition(Entry.ItemDefinition, Parameters.ItemGuid);
     }
 
+    return ENativeOverrideResult::Handled;
+}
+
+ENativeOverrideResult AFortPlayerControllerAthena::execServerAttemptInteract(const FNativeFunctionCall& Call)
+{
+    struct FServerAttemptInteractParameters
+    {
+        FRemoteAddress ReceivingActor = InvalidRemoteAddress;
+        FRemoteAddress InteractComponent = InvalidRemoteAddress;
+        uint8 InteractType = 0;
+        uint8 Padding[0x7] = {};
+        FRemoteAddress OptionalObjectData = InvalidRemoteAddress;
+    };
+
+    static const FObjectHandle ContainerClass = Call.GetRuntime().FindClass("BuildingContainer");
+
+    const FServerAttemptInteractParameters Parameters = Call.GetParameters<FServerAttemptInteractParameters>();
+    ABuildingContainer Container(Call.GetRuntime().MakeHandle(Parameters.ReceivingActor));
+
+    if (!Container || !Container.GetObject().IsA(ContainerClass))
+    {
+        return ENativeOverrideResult::ContinueToOriginal;
+    }
+
+    Container.SpawnLoot(AFortPlayerControllerAthena(Call.GetContext()).GetPawn());
+    return ENativeOverrideResult::Handled;
+}
+
+ENativeOverrideResult AFortPlayerControllerAthena::execServerHandlePickup(const FNativeFunctionCall& Call)
+{
+    struct FServerHandlePickupParameters
+    {
+        FRemoteAddress Pickup = InvalidRemoteAddress;
+        float InFlyTime = 0.0f;
+        FVector InStartDirection;
+        bool bPlayPickupSound = false;
+        uint8 Padding[0x7] = {};
+    };
+
+    static_assert(sizeof(FServerHandlePickupParameters) == 0x20);
+
+    const FUnrealRuntime& Runtime = Call.GetRuntime();
+    const FServerHandlePickupParameters Parameters = Call.GetParameters<FServerHandlePickupParameters>();
+    const AFortPlayerPawnAthena Pawn(Call.GetContext());
+    AActor Pickup(Runtime.MakeHandle(Parameters.Pickup));
+
+    if (!Pawn || !Pickup || Pickup.GetObject().GetBoolProperty("bPickedUp"))
+    {
+        return ENativeOverrideResult::Handled;
+    }
+
+    const AFortPlayerControllerAthena Controller(Pawn.GetObject().GetObjectProperty("Controller"));
+    const FRemoteAddress Entry = Pickup.GetObject().GetPropertyAddress("PrimaryPickupItemEntry");
+
+    if (!Controller || Entry == InvalidRemoteAddress)
+    {
+        return ENativeOverrideResult::Handled;
+    }
+
+    const FObjectHandle ItemDefinition = Runtime.MakeHandle(Runtime.GetMemory().ReadPointer(Entry + FFortItemEntryLayout::ItemDefinition));
+    const int32 Count = Runtime.GetMemory().Read<int32>(Entry + FFortItemEntryLayout::Count);
+
+    if (!FFortInventory(Controller).GiveItem(ItemDefinition, Count, 1))
+    {
+        return ENativeOverrideResult::Handled;
+    }
+
+    Pickup.GetObject().SetBoolProperty("bPickedUp", true);
+    Pickup.GetObject().InvokeFunction("OnRep_bPickedUp");
+    Pickup.DestroyActor();
+
+    UE_LOG_DISPLAY("Loot", Controller.GetName() + " picked up " + std::to_string(Count) + " " + ItemDefinition.GetName());
     return ENativeOverrideResult::Handled;
 }

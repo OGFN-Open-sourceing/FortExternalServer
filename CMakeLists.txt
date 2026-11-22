@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(FortExternalServer LANGUAGES CXX)
+project(FortExternalServer LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -19,9 +19,13 @@ file(GLOB_RECURSE FORT_EXTERNAL_SERVER_SOURCES CONFIGURE_DEPENDS
 file(GLOB_RECURSE FORT_EXTERNAL_SERVER_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h")
 
+set(FORT_EXTERNAL_SERVER_RESOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Programs/FortExternalServer/Resources/FortExternalServer.rc")
+
 add_executable(FortExternalServer
     ${FORT_EXTERNAL_SERVER_SOURCES}
-    ${FORT_EXTERNAL_SERVER_HEADERS})
+    ${FORT_EXTERNAL_SERVER_HEADERS}
+    ${FORT_EXTERNAL_SERVER_RESOURCES})
 
 target_include_directories(FortExternalServer PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Source")
@@ -33,7 +37,7 @@ target_compile_definitions(FortExternalServer PRIVATE
     _UNICODE
     _CRT_SECURE_NO_WARNINGS)
 
-target_link_libraries(FortExternalServer PRIVATE psapi ole32 shlwapi)
+target_link_libraries(FortExternalServer PRIVATE psapi ole32 shlwapi winhttp)
 
 set_target_properties(FortExternalServer PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/Binaries/Win64"

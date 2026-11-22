@@ -43,6 +43,7 @@ void FServerSettings::Resolve()
     Match.PlaylistPath = Profile.ResolvePlaylistPath(FConfiguration::Playlist);
     Match.MapName = FConfiguration::MapToLoad;
     Match.GameModeClassPath = Profile.AssetPaths.GameModeClassPath;
+    Match.BackendUrl = FConfiguration::BackendUrl;
     Match.MaxPlayers = FConfiguration::MaxPlayers;
     Match.MinimumPlayersToStart = FConfiguration::MinimumPlayers;
     Match.StartingLoadout = SplitLoadout(FConfiguration::StartingLoadout);

@@ -49,6 +49,7 @@ namespace
 
         Profile.EngineOffsets.GObjects = 0x04BA7768;
         Profile.EngineOffsets.AppendString = 0x013298E0;
+        Profile.EngineOffsets.GNames = 0x04B9E370;
         Profile.EngineOffsets.GWorld = 0x04CA7250;
         Profile.EngineOffsets.WorldOwningGameInstance = 0x190;
         Profile.EngineOffsets.ProcessEvent = 0x014C04C0;

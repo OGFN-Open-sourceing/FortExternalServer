@@ -50,7 +50,7 @@
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
-      <AdditionalDependencies>psapi.lib;ole32.lib;shlwapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>psapi.lib;ole32.lib;shlwapi.lib;winhttp.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -79,6 +79,10 @@
     <ClInclude Include="..\Source\FortniteGame\Public\FortTypes.h" />
     <ClInclude Include="..\Source\FortniteGame\Public\FortniteGameModule.h" />
     <ClInclude Include="..\Source\FortniteGame\Public\Items\FortInventory.h" />
+    <ClInclude Include="..\Source\FortniteGame\Public\FortKismetLibrary.h" />
+    <ClInclude Include="..\Source\FortniteGame\Public\Online\FortMcpProfileAthena.h" />
+    <ClInclude Include="..\Source\Runtime\Online\HTTP\Public\HttpClient.h" />
+    <ClInclude Include="..\Source\FortniteGame\Public\Building\BuildingContainer.h" />
     <ClInclude Include="..\Source\FortniteGame\Public\Versioning\FortBuildProfile.h" />
     <ClInclude Include="..\Source\Programs\FortExternalServer\Public\Configuration.h" />
     <ClInclude Include="..\Source\Programs\FortExternalServer\Public\FortExternalServerMain.h" />
@@ -122,6 +126,12 @@
     <ClInclude Include="..\Source\Runtime\RemoteProcess\Public\X64Emitter.h" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="..\Source\Programs\FortExternalServer\Resources\FortExternalServer.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="..\Source\Programs\FortExternalServer\Resources\FortExternalServer.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="..\Source\FortniteGame\Private\Abilities\FortAbilitySet.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\Abilities\FortAbilitySystemComponent.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\Athena\FortGameModeAthena.cpp" />
@@ -133,6 +143,10 @@
     <ClCompile Include="..\Source\FortniteGame\Private\Athena\Player\FortPlayerStateAthena.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\FortniteGameModule.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\Items\FortInventory.cpp" />
+    <ClCompile Include="..\Source\FortniteGame\Private\FortKismetLibrary.cpp" />
+    <ClCompile Include="..\Source\FortniteGame\Private\Online\FortMcpProfileAthena.cpp" />
+    <ClCompile Include="..\Source\Runtime\Online\HTTP\Private\HttpClient.cpp" />
+    <ClCompile Include="..\Source\FortniteGame\Private\Building\BuildingContainer.cpp" />
     <ClCompile Include="..\Source\FortniteGame\Private\Versioning\Season3BuildProfile.cpp" />
     <ClCompile Include="..\Source\Programs\FortExternalServer\Private\FortExternalServerMain.cpp" />
     <ClCompile Include="..\Source\Programs\FortExternalServer\Private\GameLogMirror.cpp" />

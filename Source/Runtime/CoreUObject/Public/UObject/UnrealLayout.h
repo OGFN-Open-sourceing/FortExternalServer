@@ -14,6 +14,13 @@ namespace FUnrealLayout
 
     inline constexpr int32 UField_Next = 0x28;
 
+    inline constexpr int32 TNameEntryArray_Chunks = 0x60;
+    inline constexpr int32 TNameEntryArray_ElementsPerChunk = 0x4000;
+    inline constexpr int32 FNameEntry_Index = 0x00;
+    inline constexpr int32 FNameEntry_Name = 0x10;
+    inline constexpr int32 FNameEntry_WideMask = 0x01;
+    inline constexpr int32 NameSize = 1024;
+
     inline constexpr int32 UStruct_SuperStruct = 0x30;
     inline constexpr int32 UStruct_Children = 0x38;
     inline constexpr int32 UStruct_PropertiesSize = 0x40;

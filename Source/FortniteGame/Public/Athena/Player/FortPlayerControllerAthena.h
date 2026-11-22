@@ -55,8 +55,14 @@ public:
 
     static ENativeOverrideResult execServerExecuteInventoryItem(const FNativeFunctionCall& Call);
 
+    static ENativeOverrideResult execServerAttemptInteract(const FNativeFunctionCall& Call);
+
+    static ENativeOverrideResult execServerHandlePickup(const FNativeFunctionCall& Call);
+
 private:
     void ApplyDefaultCharacterParts() const;
+
+    bool ApplyCosmeticLoadout(const AFortPlayerPawnAthena& Pawn) const;
 
     void GiveAthenaAbilities() const;
 

@@ -28,6 +28,8 @@ public:
 
     void SetHeroType(const FObjectHandle& HeroType);
 
+    std::string GetUniqueIdString() const;
+
     void SetCharacterPart(EFortCustomPartType PartType, const FObjectHandle& Part);
 
     void ApplyCharacterParts();

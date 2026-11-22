@@ -16,6 +16,7 @@ struct FUnrealGlobals
     FRemoteAddress StaticLoadObject = InvalidRemoteAddress;
     FRemoteAddress NameConstructor = InvalidRemoteAddress;
     FRemoteAddress NameToString = InvalidRemoteAddress;
+    FRemoteAddress NameEntries = InvalidRemoteAddress;
     FRemoteAddress ProcessEvent = InvalidRemoteAddress;
     FRemoteAddress MemoryRealloc = InvalidRemoteAddress;
     int32 ProcessEventVirtualIndex = InvalidIndex;
@@ -112,6 +113,8 @@ private:
     FRemoteAddress GetObjectItemAddress(int32 Index) const;
 
     std::string ResolveNameString(FName Name) const;
+
+    std::string ReadNameEntryString(FName Name) const;
 
     FGameThreadBridge* Bridge = nullptr;
     const FModuleImage* Image = nullptr;

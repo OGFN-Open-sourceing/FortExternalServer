@@ -53,6 +53,8 @@ bool FFortniteGameModule::RegisterNativeOverrides()
         &AFortPlayerControllerAthena::execServerAcknowledgePossession);
     bRegistered &= NativeOverrides.Override("FortPlayerControllerAthena", "ServerExecuteInventoryItem",
         &AFortPlayerControllerAthena::execServerExecuteInventoryItem);
+    bRegistered &= NativeOverrides.Override("FortPlayerController", "ServerAttemptInteract", &AFortPlayerControllerAthena::execServerAttemptInteract);
+    bRegistered &= NativeOverrides.Override("FortPlayerPawn", "ServerHandlePickup", &AFortPlayerControllerAthena::execServerHandlePickup);
     bRegistered &= NativeOverrides.Override("AbilitySystemComponent", "ServerTryActivateAbility", &UFortAbilitySystemComponent::execServerTryActivateAbility);
     bRegistered &= NativeOverrides.Override("AbilitySystemComponent", "ServerAbilityRPCBatch", &UFortAbilitySystemComponent::execServerAbilityRPCBatch);
 

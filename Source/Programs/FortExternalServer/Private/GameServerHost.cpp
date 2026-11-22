@@ -19,6 +19,7 @@ namespace
         FUnrealGlobals Globals;
         Globals.ObjectArray = ToImageAddress(Image, Offsets.GObjects);
         Globals.NameToString = ToImageAddress(Image, Offsets.AppendString);
+        Globals.NameEntries = ToImageAddress(Image, Offsets.GNames);
         Globals.ProcessEvent = ToImageAddress(Image, Offsets.ProcessEvent);
         Globals.ProcessEventVirtualIndex = Offsets.ProcessEventIdx;
         Globals.MemoryRealloc = ToImageAddress(Image, Offsets.Realloc);

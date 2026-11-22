@@ -78,6 +78,22 @@ void AFortPlayerStateAthena::SetHeroType(const FObjectHandle& HeroType)
     Object.InvokeFunction("OnRep_HeroType");
 }
 
+std::string AFortPlayerStateAthena::GetUniqueIdString() const
+{
+    constexpr int32 UniqueNetIdWrapper_UniqueNetId = 0x08;
+    constexpr int32 UniqueNetIdString_UniqueNetIdStr = 0x08;
+
+    const FRemoteAddress UniqueId = Object.GetPropertyAddress("UniqueId");
+    if (UniqueId == InvalidRemoteAddress)
+    {
+        return std::string();
+    }
+
+    const FUnrealRuntime& Runtime = Object.GetRuntime();
+    const FRemoteAddress NetId = Runtime.GetMemory().ReadPointer(UniqueId + UniqueNetIdWrapper_UniqueNetId);
+    return NetId != InvalidRemoteAddress ? FStringConv::ToNarrow(Runtime.ReadUnrealString(NetId + UniqueNetIdString_UniqueNetIdStr)) : std::string();
+}
+
 void AFortPlayerStateAthena::SetCharacterPart(EFortCustomPartType PartType, const FObjectHandle& Part)
 {
     if (!Part)

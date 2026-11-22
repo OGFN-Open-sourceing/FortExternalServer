@@ -388,17 +388,52 @@ std::string FUnrealRuntime::GetNameString(FName Name) const
 
     for (int32 Attempt = 0; Attempt < NameResolveAttempts; ++Attempt)
     {
-        const std::string Result = ResolveNameString(Name);
+        const std::string Result = Attempt == 0 ? ReadNameEntryString(Name) : ResolveNameString(Name);
         if (IsPlausibleName(Result))
         {
             NameStringCache[Key] = Result;
             return Result;
         }
-
-        UE_LOG_WARNING("Runtime", "Name " + std::to_string(Name.ComparisonIndex) + "_" + std::to_string(Name.Number) + " resolved to an unreadable string");
     }
 
+    UE_LOG_WARNING("Runtime", "Name " + std::to_string(Name.ComparisonIndex) + "_" + std::to_string(Name.Number) + " resolved to an unreadable string");
     return std::string();
+}
+
+std::string FUnrealRuntime::ReadNameEntryString(FName Name) const
+{
+    if (Globals.NameEntries == InvalidRemoteAddress || Name.ComparisonIndex < 0)
+    {
+        return std::string();
+    }
+
+    const FRemoteAddress Names = GetMemory().ReadPointer(Globals.NameEntries);
+    if (Names == InvalidRemoteAddress)
+    {
+        return std::string();
+    }
+
+    const int32 ChunkIndex = Name.ComparisonIndex / FUnrealLayout::TNameEntryArray_ElementsPerChunk;
+    const int32 WithinChunkIndex = Name.ComparisonIndex % FUnrealLayout::TNameEntryArray_ElementsPerChunk;
+    const FRemoteAddress Chunk = GetMemory().ReadPointer(Names + FUnrealLayout::TNameEntryArray_Chunks + static_cast<uint64>(ChunkIndex) * sizeof(FRemoteAddress));
+    const FRemoteAddress Entry = Chunk != InvalidRemoteAddress ? GetMemory().ReadPointer(Chunk + static_cast<uint64>(WithinChunkIndex) * sizeof(FRemoteAddress)) : InvalidRemoteAddress;
+
+    if (Entry == InvalidRemoteAddress)
+    {
+        return std::string();
+    }
+
+    const int32 Index = GetMemory().Read<int32>(Entry + FUnrealLayout::FNameEntry_Index);
+    std::string Result = (Index & FUnrealLayout::FNameEntry_WideMask) != 0 ?
+        FStringConv::ToNarrow(GetMemory().ReadWideString(Entry + FUnrealLayout::FNameEntry_Name, FUnrealLayout::NameSize)) :
+        GetMemory().ReadAnsiString(Entry + FUnrealLayout::FNameEntry_Name, FUnrealLayout::NameSize);
+
+    if (Name.Number != 0)
+    {
+        Result += "_" + std::to_string(Name.Number - 1);
+    }
+
+    return Result;
 }
 
 std::string FUnrealRuntime::ResolveNameString(FName Name) const
